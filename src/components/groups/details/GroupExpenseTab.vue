@@ -162,12 +162,31 @@ onMounted(() => {
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-center">
                                 <span
-                                    v-if="item.wallet_id || item.is_settled"
+                                    v-if="item.wallet_id || item.is_wallet_paid || item.is_personal_only || item.is_settled"
                                     class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
                                 >
                                     <CheckCircle2 class="h-3 w-3" />
                                     ទូទាត់រួច
                                 </span>
+
+                                <span
+                                    v-else-if="item.relation_type === 'YOU_OWE' && item.my_is_settled"
+                                    class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
+                                >
+                                    <CheckCircle2 class="h-3 w-3" />
+                                    អ្នកបានសងរួច
+                                </span>
+
+                                <span
+                                    v-else-if="
+                                        item.debtors_count > 1 && item.debtors_settled_count > 0 && item.debtors_settled_count < item.debtors_count
+                                    "
+                                    class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700"
+                                >
+                                    <Clock class="h-3 w-3" />
+                                    សងបាន {{ item.debtors_settled_count }}/{{ item.debtors_count }}
+                                </span>
+
                                 <span
                                     v-else
                                     class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700"

@@ -81,7 +81,7 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
                                 កាត់ចេញពីកាបូប
                             </span>
 
-                            <!-- Owed to You -->
+                            <!-- Owed to You (User A) -->
                             <span
                                 v-else-if="exp.relation_type === 'OWED_TO_YOU'"
                                 class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
@@ -90,16 +90,18 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
                                 គេជំពាក់ +{{ formatNumber(exp.relation_amount) }}
                             </span>
 
-                            <!-- Owed by You -->
                             <span
                                 v-else-if="exp.relation_type === 'YOU_OWE'"
-                                class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
+                                :class="[
+                                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                                    exp.my_is_settled || exp.is_settled ? 'bg-slate-100 text-slate-400 line-through' : 'bg-rose-50 text-rose-700',
+                                ]"
                             >
                                 <ArrowUpRight class="h-3 w-3" />
                                 ជំពាក់គេ -{{ formatNumber(exp.relation_amount) }}
                             </span>
 
-                            <!-- Personal Expense (Single User) -->
+                            <!-- Personal Expense -->
                             <span
                                 v-else-if="exp.relation_type === 'PERSONAL'"
                                 class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
@@ -124,6 +126,7 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
 
                         <!-- Settlement Status (Settled / Unsettled) -->
                         <td class="py-3 px-3">
+                            <!-- 1. Wallet Paid -->
                             <span
                                 v-if="exp.is_wallet_paid"
                                 class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
@@ -137,20 +140,27 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
                                 class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
                             >
                                 <CheckCircle2 class="h-3 w-3" />
-                                ទូទាត់សងរួច
+                                បានទូទាត់រួច
                             </span>
 
-                            <button
+                            <span
+                                v-else-if="exp.relation_type === 'YOU_OWE' && exp.my_is_settled"
+                                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
+                            >
+                                <CheckCircle2 class="h-3 w-3" />
+                                បានទូទាត់រួច
+                            </span>
+
+                            <span
                                 v-else
-                                type="button"
-                                :disabled="settlingId === exp.id"
-                                @click="emit('toggle-settle', exp)"
-                                title="ចុចដើម្បីបញ្ជាក់ថាទូទាត់សងរួច"
-                                class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+                                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
                             >
                                 <Clock class="h-3 w-3" />
-                                មិនទាន់ទូទាត់
-                            </button>
+                                <template v-if="(exp.can_modify || exp.relation_type === 'OWED_TO_YOU') && (exp.debtors_count || 0) > 0">
+                                    បានទូទាត់({{ exp.debtors_settled_count || 0 }}/{{ exp.debtors_count }})
+                                </template>
+                                <template v-else> មិនទាន់ទូទាត់ </template>
+                            </span>
                         </td>
 
                         <!-- Date -->
@@ -158,10 +168,10 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
                             {{ formatShortDate(exp.paid_at) }}
                         </td>
 
-                        <!-- Actions: Wallet transactions can always be modified/deleted; non-wallet transactions are locked once is_settled === true -->
+                        <!-- Actions: only creator can edit/delete -->
                         <td class="py-3 pl-3 text-right">
                             <div
-                                v-if="exp.is_wallet_paid ? exp.can_modify : !exp.is_settled && (exp.can_modify || exp.relation_type === 'YOU_OWE')"
+                                v-if="exp.can_modify && (exp.is_wallet_paid || exp.is_personal_only || !exp.is_settled)"
                                 class="inline-flex items-center justify-end gap-1"
                             >
                                 <button
@@ -186,7 +196,7 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
                             </div>
 
                             <span
-                                v-else-if="!exp.is_wallet_paid && exp.is_settled"
+                                v-else-if="!exp.is_wallet_paid && !exp.is_personal_only && exp.is_settled"
                                 title="ប្រតិបត្តិការដែលបានទូទាត់សងរួចហើយ មិនអាចកែប្រែ ឬលុបបានទេ"
                                 class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-400"
                             >
