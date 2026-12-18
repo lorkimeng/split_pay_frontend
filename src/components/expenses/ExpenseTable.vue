@@ -153,7 +153,12 @@ const emit = defineEmits(['create', 'edit', 'delete', 'toggle-settle']);
 
                             <span
                                 v-else
-                                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
+                                :class="[
+                                    'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                                    (exp.can_modify || exp.relation_type === 'OWED_TO_YOU') && (exp.debtors_settled_count || 0) > 0
+                                        ? 'bg-sky-50 text-sky-700'
+                                        : 'bg-amber-50 text-amber-700',
+                                ]"
                             >
                                 <Clock class="h-3 w-3" />
                                 <template v-if="(exp.can_modify || exp.relation_type === 'OWED_TO_YOU') && (exp.debtors_count || 0) > 0">
